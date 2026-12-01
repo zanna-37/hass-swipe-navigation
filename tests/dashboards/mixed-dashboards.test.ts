@@ -14,7 +14,7 @@ test("should update config", async ({ page, isMobile }) => {
   });
 
   // Change page
-  await page.getByText(/No wrap/).click();
+  await page.getByRole("link", { name: "No wrap", exact: true }).click();
 
   // Test if the config is updated
   const dashboardPath = "/no-wrap";
