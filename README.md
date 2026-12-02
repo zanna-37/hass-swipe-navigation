@@ -1,7 +1,7 @@
 # Home Assistant Swipe Navigation
 **Swipe through Home Assistant Dashboard views**
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration) ![Total downloads](https://img.shields.io/github/downloads/zanna-37/hass-swipe-navigation/total?label=Total%20downloads) ![Downloads latest](https://img.shields.io/github/downloads/zanna-37/hass-swipe-navigation/latest/total?sort=semver&label=Downloads%20@latest) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/zanna_37)
+[![Support](https://img.shields.io/badge/Support-Buy%20me%20a%20coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/zanna_37) [![Last commit](https://img.shields.io/github/last-commit/zanna-37/hass-swipe-navigation)](https://github.com/zanna-37/hass-swipe-navigation/commits/main) [![Downloads](https://img.shields.io/github/downloads/zanna-37/hass-swipe-navigation/total)](https://github.com/zanna-37/hass-swipe-navigation/releases) [![Release](https://img.shields.io/github/v/release/zanna-37/hass-swipe-navigation)](https://github.com/zanna-37/hass-swipe-navigation/releases/latest) [![HACS](https://img.shields.io/badge/HACS-Default-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://github.com/hacs/integration) [![HA Community Forum](https://img.shields.io/badge/Home%20Assistant-Community%20Forum-319fee?logo=homeassistant)](https://community.home-assistant.io/t/swipe-navigation/113806)
 
 ![preview](./example.gif)
 
