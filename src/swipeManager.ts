@@ -183,6 +183,7 @@ class SwipeManager {
       }
     }
 
+    const userExceptions = ConfigManager.getCurrentConfig().getExceptions();
     const path = event.composedPath();
     if (typeof path == "object") {
       for (const element of path) {
@@ -190,6 +191,14 @@ class SwipeManager {
         if (element.nodeName == "HUI-VIEW") {
           // hui-view is the root element of the Home Assistant dashboard, so we can stop here.
           break;
+        }
+
+        // Selectors from the user's config. They are matched one by one rather than joined like the
+        // built-in ones: a selector that is valid alone, such as an unclosed `[attr`, can break a list.
+        const userException = userExceptions.find((selector) => element.matches(selector));
+        if (userException != null) {
+          Logger.logd(LOG_TAG, `Ignoring ${interactionType} on "${this.#describeElement(element)}", matching custom exception "${userException}".`);
+          return; // Ignore swipe (custom exception)
         }
 
         // Fast early-out: if the element doesn't match any exception selector,
