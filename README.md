@@ -78,6 +78,7 @@ If you want to modify the configuration, place it in the root of your dashboard 
 | enable             | boolean | `true`  | Enable or disable the swipe navigation.                                                                                                                                      |
 | enable_mouse_swipe | boolean | `false` | Enable or disable the swipe navigation via mouse.                                                                                                                            |
 | enable_on_subviews | boolean | `true`  | Enables swipe navigation while on subviews. <br>⚠️ _Note the difference between this and `skip_subviews`, which skips over subviews while navigating **from** regular views._ |
+| exceptions         |  list   |         | A list of CSS selectors. Swipes that start on a matching element, or inside of it, are ignored, in addition to the built-in exceptions.                                      |
 | logger_level       | string  | `warn`  | Set logging level. Possible values are: `verbose`, `debug`, `info`, `warn`, `error`.                                                                                         |
 | prevent_default    | boolean | `false` | Prevent the browsers default horizontal swipe actions.                                                                                                                       |
 | skip_subviews      | boolean | `true`  | Automatically skip subviews.                                                                                                                                                 |
@@ -104,6 +105,19 @@ swipe_nav:
   
 views:
 ```
+
+**Custom exceptions:**
+
+Swipes are already ignored on many elements, such as sliders and maps. Use `exceptions` to also ignore them on other elements of your dashboard:
+
+```yaml
+swipe_nav:
+  exceptions:
+    - my-custom-card
+    - "#my-id"
+```
+
+Quote the selectors that start with `#`, `[` or `*`. An invalid selector is skipped, with a warning in the browser's console.
 
 If you need help, Mark Watt has an excellent video covering the configuration [in this youtube video](https://www.youtube.com/watch?v=03IPN9lBEfE&t=663s).
 

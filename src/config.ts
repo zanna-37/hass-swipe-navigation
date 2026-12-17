@@ -9,6 +9,7 @@ class Config {
   private enable = true;
   private enable_mouse_swipe = false;
   private enable_on_subviews = true;
+  private exceptions: readonly string[] = [];
   // Note that this is the level that is in force before the config is parsed.
   // This means that all logs below this level will be ignored until the config is parsed.
   private logger_level: LogLevel = LogLevel.WARN;
@@ -41,6 +42,10 @@ class Config {
 
   public getEnableOnSubviews(): boolean {
     return this.enable_on_subviews;
+  }
+
+  public getExceptions(): readonly string[] {
+    return this.exceptions;
   }
 
   public getLoggerLevel(): LogLevel {
@@ -93,6 +98,8 @@ class Config {
     if (rawConfig.enable_mouse_swipe != null) { newConfig.enable_mouse_swipe = rawConfig.enable_mouse_swipe; }
 
     if (rawConfig.enable_on_subviews != null) { newConfig.enable_on_subviews = rawConfig.enable_on_subviews; }
+
+    if (rawConfig.exceptions != null) { newConfig.exceptions = rawConfig.exceptions.filter(isValidSelector); }
 
     switch (rawConfig.logger_level) {
       case "verbose":
@@ -149,6 +156,7 @@ const SwipeNavigationConfigSchema = z.object({
   enable: z.boolean().optional(),
   enable_mouse_swipe: z.boolean().optional(),
   enable_on_subviews: z.boolean().optional(),
+  exceptions: z.array(z.string()).optional(),
   logger_level: z
     .union([
       z.literal("verbose"),
@@ -170,6 +178,20 @@ type SwipeNavigationConfig = z.infer<typeof SwipeNavigationConfigSchema>;
 
 function instanceOfSwipeNavigationConfig(obj: unknown): obj is SwipeNavigationConfig {
   return SwipeNavigationConfigSchema.safeParse(obj).success;
+}
+
+/**
+ * Tells whether the browser can parse a CSS selector. `Element.matches()` throws on an invalid one,
+ * so the user's selectors are checked here, once, instead of breaking every swipe later.
+ */
+function isValidSelector(selector: string): boolean {
+  try {
+    document.createDocumentFragment().querySelector(selector);
+    return true;
+  } catch {
+    Logger.logw(LOG_TAG, `Skipping invalid CSS selector in the "exceptions" option: "${selector}".`);
+    return false;
+  }
 }
 
 export { Config };
