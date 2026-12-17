@@ -1,3 +1,4 @@
+import type { Config } from "./config";
 import { ConfigManager } from "./configManager";
 import { Logger } from "./logger";
 import { LOG_TAG } from "./loggerUtils";
@@ -14,6 +15,9 @@ import {
 // readable when an element stacks a long list of them.
 const MAX_LOGGED_CLASSES = 4;
 
+// How long to wait for Home Assistant to replace the view before giving up on the animation.
+const VIEW_SWAP_TIMEOUT_MS = 2000;
+
 class SwipeManager {
   static #xDown: number | null;
   static #yDown: number | null;
@@ -27,6 +31,9 @@ class SwipeManager {
   static #blockedVerticalLog: string | null = null;
 
   static #pointerEventsAbortController: AbortController | null = null;
+
+  // Stops the running view animation and removes everything it changed.
+  static #cancelAnimation: (() => void) | null = null;
 
   static init() {
     this.#pointerEventsAbortController?.abort();
@@ -365,73 +372,98 @@ class SwipeManager {
     }
   }
 
-  private static animatedNavigateTo(viewName: string, directionLeft: boolean) {
-    const view = PageObjectManager.haAppLayoutView.getDomNode();
-
-    if (view == null) {
-      Logger.loge(LOG_TAG, "view is null when attempting to change tab.");
-
-    } else {
-      const configAnimate = ConfigManager.getCurrentConfig().getAnimate();
-      if (configAnimate == "none") {
-        SwipeManager.navigateTo(viewName);
-
-      } else {
-        const duration = ConfigManager.getCurrentConfig().getAnimateDuration();
-        view.style.transition = `transform ${duration}ms ease-in, opacity ${duration}ms ease-in`;
-
-        if (configAnimate == "swipe") {
-          const haAppLayoutDomNode = PageObjectManager.haAppLayout.getDomNode();
-          if (haAppLayoutDomNode != null) {
-            haAppLayoutDomNode.style.overflow = "hidden";
-          }
-          const _in = directionLeft ? `${screen.width / 2}px` : `-${screen.width / 2}px`;
-          const _out = directionLeft ? `-${screen.width / 2}px` : `${screen.width / 2}px`;
-          view.style.opacity = "0";
-          view.style.transform = `translate(${_in}, 0)`;
-          setTimeout(function () {
-            view.style.transition = "";
-            view.style.transform = `translate(${_out}, 0)`;
-            SwipeManager.navigateTo(viewName);
-          }, duration + 10);
-
-        } else if (configAnimate == "fade") {
-          view.style.opacity = "0";
-          setTimeout(function () {
-            view.style.transition = "";
-            SwipeManager.navigateTo(viewName);
-            view.style.opacity = "0";
-          }, duration + 10);
-
-        } else if (configAnimate == "flip") {
-          view.style.transform = "rotatey(90deg)";
-          view.style.opacity = "0.25";
-          setTimeout(function () {
-            view.style.transition = "";
-            SwipeManager.navigateTo(viewName);
-          }, duration + 10);
-
-        } else {
-          const exhaustiveCheck: never = configAnimate;
-          throw new Error(`Unhandled case: ${exhaustiveCheck}`);
-        }
-
-        setTimeout(function () {
-          view.style.transition = `transform ${duration}ms ease-out, opacity ${duration}ms ease-out`;
-          view.style.opacity = "1";
-          view.style.transform = "";
-        }, duration + 50);
-
-        if (configAnimate == "swipe") {
-          setTimeout(function () {
-            const haAppLayoutDomNode = PageObjectManager.haAppLayout.getDomNode();
-            if (haAppLayoutDomNode != null) {
-              haAppLayoutDomNode.style.overflow = "";
-            }
-          }, duration * 2 + 100);
-        }
+  /**
+   * Returns the keyframe of a fully hidden view, or null if the animation is disabled.
+   *
+   * @param side the side of the screen the view is hidden on. Only relevant for `swipe`.
+   */
+  static #getHiddenKeyframe(animate: ReturnType<Config["getAnimate"]>, side: "left" | "right"): Keyframe | null {
+    switch (animate) {
+      case "none":
+        return null;
+      case "swipe":
+        return { opacity: 0, transform: `translate(${side == "left" ? "-" : ""}${screen.width / 2}px, 0)` };
+      case "fade":
+        return { opacity: 0, transform: "none" };
+      case "flip":
+        return { opacity: 0.25, transform: "rotatey(90deg)" };
+      default: {
+        const exhaustiveCheck: never = animate;
+        throw new Error(`Unhandled case: ${exhaustiveCheck}`);
       }
     }
+  }
+
+  private static animatedNavigateTo(viewName: string, directionLeft: boolean) {
+    const viewContainer = PageObjectManager.haAppLayoutView.getDomNode();
+
+    if (viewContainer == null) {
+      Logger.loge(LOG_TAG, "view is null when attempting to change tab.");
+      return;
+    }
+
+    // A swipe during an animation replaces it
+    this.#cancelAnimation?.();
+
+    const animate = ConfigManager.getCurrentConfig().getAnimate();
+    const hiddenOut = this.#getHiddenKeyframe(animate, directionLeft ? "right" : "left");
+    const hiddenIn = this.#getHiddenKeyframe(animate, directionLeft ? "left" : "right");
+    // Animate the view and not its container: the container also holds the dashboard background,
+    // which has to stay still. Home Assistant always keeps the view as the last child.
+    const oldView = viewContainer.lastElementChild;
+
+    if (hiddenOut == null || hiddenIn == null || oldView == null || oldView.matches("hui-view-background")) {
+      this.navigateTo(viewName);
+      return;
+    }
+
+    const duration = ConfigManager.getCurrentConfig().getAnimateDuration();
+    const visible: Keyframe = { opacity: 1, transform: "none" };
+    const haAppLayoutDomNode = animate == "swipe" ? PageObjectManager.haAppLayout.getDomNode() : null;
+
+    let inAnimation: Animation | null = null;
+    let viewSwapTimeout: number | undefined;
+
+    // `fill` keeps the old view hidden until Home Assistant replaces it
+    const outAnimation = oldView.animate([visible, hiddenOut], { duration, easing: "ease-in", fill: "forwards" });
+
+    const viewSwapObserver = new MutationObserver(() => {
+      const newView = viewContainer.lastElementChild;
+      if (newView == null || newView == oldView || newView.matches("hui-view-background")) { return; }
+
+      viewSwapObserver.disconnect();
+      window.clearTimeout(viewSwapTimeout);
+      // Home Assistant caches the views, so the old one must not stay hidden
+      outAnimation.cancel();
+
+      inAnimation = newView.animate([hiddenIn, visible], { duration, easing: "ease-out" });
+      inAnimation.onfinish = cleanUp;
+    });
+
+    const cleanUp = () => {
+      viewSwapObserver.disconnect();
+      window.clearTimeout(viewSwapTimeout);
+      outAnimation.onfinish = null;
+      outAnimation.cancel();
+      inAnimation?.cancel();
+      if (haAppLayoutDomNode != null) {
+        haAppLayoutDomNode.style.overflow = "";
+      }
+      this.#cancelAnimation = null;
+    };
+    this.#cancelAnimation = cleanUp;
+
+    if (haAppLayoutDomNode != null) {
+      haAppLayoutDomNode.style.overflow = "hidden";
+    }
+
+    outAnimation.onfinish = () => {
+      // Home Assistant replaces the view asynchronously
+      viewSwapObserver.observe(viewContainer, { childList: true });
+      // Show the old view again if it never gets replaced
+      viewSwapTimeout = window.setTimeout(cleanUp, VIEW_SWAP_TIMEOUT_MS);
+      this.navigateTo(viewName);
+    };
   }
 
   private static navigateTo(viewName: string) {
