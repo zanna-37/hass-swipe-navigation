@@ -210,7 +210,21 @@ const exceptions: ExceptionEntry[] = [
   // Vehicle Status Card (https://github.com/ngocjohn/vehicle-info-card)
   "vehicle-info-card",
   // Vehicle Status Card (https://github.com/ngocjohn/vehicle-status-card)
-  "vehicle-status-card",
+  //   Only the gesture surfaces: the image slider and the button pages (both Swiper), the indicator
+  //   rows that scroll, and the Leaflet map unless its interaction is turned off. The rest of the
+  //   card must keep navigating. The classes and the id are generic, hence the host gates. Swiper
+  //   moves its slides with a transform, so overflow can't tell whether there is something to
+  //   slide: hence no scrollDependent.
+  { selector: ".swiper-container",
+    host: "vsc-images-slide, vsc-buttons-group, vsc-buttons-grid" },
+  { selector: ".indicator-row-container",
+    host: "vsc-indicator-row",
+    scrollDependent: true },
+  { selector: "#map:not(.interaction-disabled)",
+    host: "vsc-mini-map" },
+  //   With `single_map_card` the whole card is this map
+  { selector: "extra-map-card",
+    host: "vehicle-status-card" },
   // Weather Forecast Card (https://github.com/troinine/ha-weather-forecast-card)
   { selector: ".wfc-scroll-container",
     host: "weather-forecast-card",
