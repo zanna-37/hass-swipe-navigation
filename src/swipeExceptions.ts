@@ -218,6 +218,13 @@ const exceptions: ExceptionEntry[] = [
   // Weather Forecast Extended Card (https://github.com/Thyraz/weather-forecast-extended)
   { selector: ".forecast.daily, .forecast.hourly, .header-pages",
     host: "weather-forecast-extended-card" },
+  // WebRTC Camera (https://github.com/AlexxIT/WebRTC)
+  //   Blocks only while digital PTZ is zoomed in, when a one-finger drag pans the picture. At 1x
+  //   there is nothing to pan, so the camera keeps navigating. The card stops the propagation of
+  //   the panning events, which the capture-phase listeners don't care about. Pinch is already
+  //   ignored as a multitouch gesture. The class is generic, hence the host gate.
+  { selector: ".ptz-transform[style*='scale(']:not([style*='scale(1)'])",
+    host: "webrtc-camera" },
   // Lovelace Vacuum Map card (https://github.com/PiotrMachowski/lovelace-xiaomi-vacuum-map-card)
   "xiaomi-vacuum-map-card",
 ];
