@@ -121,6 +121,12 @@ const exceptions: ExceptionEntry[] = [
   //   siblings and must keep navigating. The id is generic, hence the host gate.
   { selector: "#leaflet-map",
     host: "googlefindmy-card" },
+  // Helios (https://github.com/ReikanYsora/Helios)
+  //   Only the 3D scene, which turns on a horizontal drag unless the camera is locked, and the
+  //   timeline, which is scrubbed. The chips and the period selector under the timeline are not
+  //   gesture surfaces. The id and the class are generic, hence the host gate.
+  { selector: "ha-card:not(.camera-locked) #map-container, .time-bar",
+    host: "helios-card" },
   // History explorer card (https://github.com/alexarch21/history-explorer-card)
   "history-explorer-card",
   // JellyHA Library Card (https://github.com/zupancicmarko/JellyHA)
@@ -134,6 +140,12 @@ const exceptions: ExceptionEntry[] = [
   //   buttons and the texts are not gesture surfaces. The classes are generic, hence the host gate.
   { selector: ".progress-container, .volume-slider-track",
     host: "jellyha-now-playing-card" },
+  // Location History Card (https://github.com/tellok/ha-location-history-card)
+  //   Only the map and the timeline, where the playhead and the two range handles are dragged. The
+  //   title and the controls are not gesture surfaces. `ha-map` is the map element of Home
+  //   Assistant, used by other cards too, hence the host gate.
+  { selector: "ha-map, #timeline-area",
+    host: "location-history-card" },
   // Lunar Phase Card (https://github.com/ngocjohn/lunar-phase-card)
   //   Only the gesture surfaces: the moon-data slider (Swiper) and the two charts, where a finger
   //   drag scrubs the tooltip along the curve. The class and the ids are generic, hence the host
